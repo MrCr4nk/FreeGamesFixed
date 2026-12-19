@@ -1,5 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/binding/ButtonSprite.hpp>
+#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LoadingLayer.hpp>
@@ -214,15 +216,41 @@ class $modify(LevelTools)
 
 	
 };
-class $modify(MenuLayer) {
-	void onMoreGames(CCObject*) {
+class $modify(MoreGamesMenuLayer, MenuLayer) {
+	bool init() {
+		if (!MenuLayer::init()) return false;
+		auto* sprite = ButtonSprite::create("Spinoffs");
+		if (!sprite) return true;
+		sprite->setScale(0.65f);
+		auto* button = CCMenuItemSpriteExtra::create(
+			sprite, this, menu_selector(MoreGamesMenuLayer::openSpinoffs)
+		);
+		if (!button) return true;
+		button->setID("more-games-button"_spr);
 
-		auto* layer = more::MoreGamesLayer::create();
+		// The old MenuLayer::onMoreGames hook has no 2.2091 address.
+		// Add a real menu item instead of hooking a removed method.
+		if (auto* existing = typeinfo_cast<CCMenu*>(this->getChildByID("bottom-menu"))) {
+			existing->addChild(button);
+			existing->updateLayout();
+		} else {
+			auto* menu = CCMenu::create();
+			auto size = CCDirector::sharedDirector()->getWinSize();
+			menu->setID("more-games-menu"_spr);
+			menu->setPosition({52.f, size.height - 24.f});
+			menu->addChild(button);
+			this->addChild(menu, 10);
+		}
+		return true;
+	}
 
-		addChild(layer, 100);
-		layer->showLayer(false);
-		
-        }
+	void openSpinoffs(CCObject*) {
+		if (auto* layer = more::MoreGamesLayer::create()) {
+			this->addChild(layer, 100);
+			layer->showLayer(false);
+		}
+	}
+
 	void onPlay(CCObject* sender) {
 		auto back = Mod::get()->getSavedValue<int>("onsubzero");
 		back = 10;
