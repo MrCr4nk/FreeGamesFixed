@@ -1,0 +1,38 @@
+name: Build MoreGames for GD 2.2091
+
+on:
+  push:
+    branches:
+      - port-gd-2.2091
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moregames-windows-port
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile with Geode 6.1.0 SDK
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: v6.1.0
+          target: Win64
+          build-config: Release
+          use-lto: false
+      - name: Upload compiled Windows mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoreGamesFixed-GD-2.2091-Windows
+          path: ${{ steps.build.outputs.build-output }}
+          if-no-files-found: error
+          retention-days: 7
