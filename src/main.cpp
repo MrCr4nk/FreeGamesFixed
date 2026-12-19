@@ -16,7 +16,7 @@
 using namespace geode::prelude;
 
 #include <iostream>
-#include <filesystem> 
+#include <Geode/utils/file.hpp>
 using namespace more;
 
 
@@ -46,34 +46,18 @@ class $modify(LoadingLayer)
 		LoadingLayer::loadAssets();
 
 
-		std::string zipFilePath;
-			
-		
-		std::string unzipDir;
-		
-
-#ifdef GEODE_IS_WINDOWS
-
-
-		zipFilePath = geode::Mod::get()->getResourcesDir().string() + "\\" + "SpinOffGames.zip";
-
-		unzipDir = geode::Mod::get()->getResourcesDir().string() + "\\" + "SpinOffGames";
-
-#endif
-#ifdef GEODE_IS_ANDROID
-
-
-		zipFilePath = geode::Mod::get()->getResourcesDir().string() + "/" + "SpinOffGames.zip";
-
-		unzipDir = geode::Mod::get()->getResourcesDir().string() + "/" + "SpinOffGames";
-
-#endif
+		// Geode v6 uses asp::fs paths rather than std::filesystem paths.
+		auto zipFilePath = Mod::get()->getResourcesDir() / "SpinOffGames.zip";
+		auto unzipDir = Mod::get()->getResourcesDir() / "SpinOffGames";
 		auto result = geode::utils::file::Unzip::intoDir(zipFilePath, unzipDir);
-		
+		if (result.isErr()) {
+			log::warn("MoreGames: unable to extract spin-off resources");
+			return;
+		}
 		CCFileUtils::get()->addTexturePack(CCTexturePack{
-		  .m_id = this->getID(),
-		  .m_paths = { unzipDir }
-			});
+			.m_id = this->getID(),
+			.m_paths = { unzipDir.string() }
+		});
 
 		auto* textureCache = CCTextureCache::sharedTextureCache();
 		auto* spriteFrameCache = CCSpriteFrameCache::sharedSpriteFrameCache();
@@ -316,6 +300,10 @@ class $modify(PauseLayer) {
 	void onQuit(CCObject* sender) {
 
 		auto GM = GameManager::sharedState();
+		if (!GM || !GM->m_playLayer || !GM->m_playLayer->m_level) {
+			PauseLayer::onQuit(sender);
+			return;
+		}
 
 		
 		if (GM->m_playLayer->m_level->m_levelID > 1000 && GM->m_playLayer->m_level->m_levelID < 1004)
@@ -348,6 +336,7 @@ class $modify(PauseLayer) {
 			scene->addChild(MeltdownScene);
 			CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5, scene));
 			PauseLayer::onQuit(sender);
+			return;
 	
 		}
 	
@@ -404,6 +393,7 @@ class $modify(PauseLayer) {
 			
 			/*CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5, scene));*/
 			PauseLayer::onQuit(sender);
+			return;
 			
 		}
 
@@ -436,6 +426,7 @@ class $modify(PauseLayer) {
 			scene->addChild(SubZeroScene);
 			CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5, scene));
 			PauseLayer::onQuit(sender);
+			return;
 			
 		}
 
@@ -451,6 +442,10 @@ class $modify(EndLevelLayer) {
 	void onMenu(CCObject * sender) {
 	
 		auto GM = GameManager::sharedState();
+		if (!GM || !GM->m_playLayer || !GM->m_playLayer->m_level) {
+			EndLevelLayer::onMenu(sender);
+			return;
+		}
 
 
 		if (GM->m_playLayer->m_level->m_levelID > 1000 && GM->m_playLayer->m_level->m_levelID < 1004)
@@ -480,6 +475,7 @@ class $modify(EndLevelLayer) {
 			scene->addChild(MeltdownScene);
 			CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5, scene));
 			EndLevelLayer::onMenu(sender);
+			return;
 	
 		}
 	
@@ -515,7 +511,7 @@ class $modify(EndLevelLayer) {
 
 			int colorID = 0;
 			auto worldScene = WorldSelectLayer::create(0);
-			// Crear la escena para Android directamente con el índice correspondiente
+			// Crear la escena para Android directamente con el Ã­ndice correspondiente
 			if (levelID > 2000 && levelID < 2006) {
 				worldScene = WorldSelectLayer::create(0);
 				colorID = 4;
@@ -533,6 +529,7 @@ class $modify(EndLevelLayer) {
 #endif
 
 			EndLevelLayer::onMenu(sender);
+			return;
 			
 		}
 
@@ -564,6 +561,7 @@ class $modify(EndLevelLayer) {
 			scene->addChild(SubZeroScene);
 			CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5, scene));
 			EndLevelLayer::onMenu(sender);
+			return;
 			
 		}
 
